@@ -31,20 +31,6 @@ html::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Opera */
 }
 
-/* Carousel edge fade — slivers of adjacent cards dissolve into the background */
-.carousel-fade {
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
-}
-
-/* Wider fade on larger screens where more cards are visible */
-@media (min-width: 640px) {
-    .carousel-fade {
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%);
-        mask-image: linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%);
-    }
-}
-
 /* ============================================================
    Shared atmosphere + motion tokens (established by the Hero pilot)
    ============================================================ */
@@ -52,6 +38,8 @@ html::-webkit-scrollbar {
 /* Motion tokens — mirror of src/lib/motion.js, for CSS transitions */
 :root {
     --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-hover: 0.15s;
+    --dur-slide: 0.3s;
     --dur-fast: 0.4s;
     --dur-base: 0.7s;
     --dur-slow: 1.1s;
