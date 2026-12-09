@@ -53,7 +53,7 @@ const InkScene = () => {
   if (failed) {
     return (
       <div
-        className="pointer-events-none fixed inset-0 z-0 bg-painting bg-cover bg-center"
+        className="pointer-events-none fixed inset-0 z-0 h-lvh bg-painting bg-cover bg-center"
         aria-hidden="true"
       />
     );
@@ -62,9 +62,13 @@ const InkScene = () => {
   return (
     <div
       ref={backdropRef}
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 h-lvh overflow-hidden"
       aria-hidden="true"
     >
+      {/* h-lvh is the height with the toolbar retracted, so the iOS URL bar
+          sliding in and out never resizes the scene. inset-0 stays as the
+          fallback where lvh is unsupported (with top + height set, bottom
+          is ignored). */}
       {/*
         Slightly over-scaled so no soft edge ever exposes a viewport corner.
         No blur here any more: it existed to hold the procedural ridges apart
