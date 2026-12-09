@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { EASE, DURATION, STAGGER } from "../../lib/motion";
+import { EASE, DURATION, STAGGER, prefersReducedMotion } from "../../lib/motion";
 
 /**
  * Scroll-triggered reveal animation for the projects section header
@@ -10,6 +10,12 @@ import { EASE, DURATION, STAGGER } from "../../lib/motion";
  */
 export const projectAnimation = (sectionRef, headerRef) => {
   if (!sectionRef || !headerRef) return () => {};
+
+  // Reduced motion: the header is simply there.
+  if (prefersReducedMotion()) {
+    gsap.set(headerRef, { opacity: 1, y: 0 });
+    return () => {};
+  }
 
   const createdTriggers = [];
 
