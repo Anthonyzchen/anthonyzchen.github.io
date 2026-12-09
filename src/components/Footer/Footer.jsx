@@ -102,7 +102,7 @@ const CopyEmail = ({ email, className = "" }) => {
       </button>
       {/* Out of flow, so showing it moves nothing */}
       {status === "manual" && (
-        <span className="absolute top-full mt-1 whitespace-nowrap text-xs text-brown/70">
+        <span className="absolute top-full mt-1 whitespace-nowrap text-xs text-muted">
           {manualCopyHint()}
         </span>
       )}
@@ -175,7 +175,7 @@ const Footer = () => {
   ];
 
   return (
-    <footer ref={footerRef} className="relative flex h-screen w-full flex-col overflow-hidden">
+    <footer ref={footerRef} className="relative flex min-h-svh w-full flex-col overflow-hidden">
       {/* Faded painting background overlay */}
       <div
         className="pointer-events-none absolute inset-0 bg-painting bg-cover bg-center opacity-[0.04]"
@@ -193,7 +193,7 @@ const Footer = () => {
         <BrushStroke className="mb-6 text-vermillion/40" />
 
         {/* About text */}
-        <p className="max-w-xl text-center text-sm leading-relaxed text-brown/80 sm:text-base">
+        <p className="max-w-xl text-center text-sm leading-relaxed text-brown sm:text-base">
           This portfolio reflects my journey as a developer and my connection to
           my Chinese and Taiwanese roots. Built with React, Tailwind CSS, GSAP,
           and three.js, it evolves alongside my growth.
@@ -219,7 +219,7 @@ const Footer = () => {
         </div>
 
         {/* Contact info */}
-        <div className="mt-12 flex flex-col items-center gap-4 text-center text-sm text-brown/70 sm:flex-row sm:gap-8">
+        <div className="mt-12 flex flex-col items-center gap-4 text-center text-sm text-muted sm:flex-row sm:gap-8">
           <CopyEmail email="anthonyzchen@yahoo.com" />
           <span className="hidden text-brown/30 sm:inline">|</span>
           <span>Boston & New York</span>
@@ -239,7 +239,7 @@ const Footer = () => {
       {/* Bottom bar - fixed height at bottom */}
       <div className="relative border-t border-ink/10">
         <div className="px-6 py-4 sm:px-8">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-xs text-brown/60 sm:flex-row">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-xs text-muted sm:flex-row">
             <p>
               <span className="mr-1">&copy;</span>
               {new Date().getFullYear()} AZC Studios LLC

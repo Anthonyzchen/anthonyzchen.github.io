@@ -145,7 +145,7 @@ const ExpandableTechStack = ({ technologies, visibleCount = 5, size = "sm" }) =>
         <li>
           <button
             onClick={() => setExpanded(true)}
-            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-brown/60 transition-all duration-300 hover:border-brown/40 hover:text-brown"
+            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-muted transition-all duration-300 hover:border-brown/40 hover:text-brown"
           >
             +{technologies.length - visibleCount}
           </button>
@@ -155,7 +155,7 @@ const ExpandableTechStack = ({ technologies, visibleCount = 5, size = "sm" }) =>
         <li>
           <button
             onClick={() => setExpanded(false)}
-            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-brown/60 transition-all duration-300 hover:border-brown/40 hover:text-brown"
+            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-muted transition-all duration-300 hover:border-brown/40 hover:text-brown"
           >
             Show less
           </button>
@@ -340,13 +340,13 @@ const VerticalTimeline = () => {
                       </svg>
                     </a>
                   ) : (
-                    <p className="mb-1.5 text-xs text-brown/80 sm:mb-2 sm:text-sm">
+                    <p className="mb-1.5 text-xs text-brown sm:mb-2 sm:text-sm">
                       {experience.company}
                     </p>
                   )}
 
                   {/* Timeframe and location */}
-                  <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-brown/60 sm:mb-2 sm:gap-x-2 sm:gap-y-1 sm:text-xs">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-muted sm:mb-2 sm:gap-x-2 sm:gap-y-1 sm:text-xs">
                     <span>{experience.timeframe}</span>
                     <span>|</span>
                     <span className="flex items-center gap-0.5 sm:gap-1">
@@ -374,7 +374,7 @@ const VerticalTimeline = () => {
                   </div>
 
                   {/* Short description */}
-                  <p className="mb-2 text-xs leading-relaxed text-brown/80 sm:mb-3 sm:text-sm">
+                  <p className="mb-2 text-xs leading-relaxed text-brown sm:mb-3 sm:text-sm">
                     {experience.shortDescription}
                   </p>
 
@@ -384,7 +384,7 @@ const VerticalTimeline = () => {
                       {experience.highlights.slice(0, 2).map((highlight, hIndex) => (
                         <li
                           key={hIndex}
-                          className="flex items-start gap-1.5 text-[10px] text-brown/70 sm:gap-2 sm:text-xs"
+                          className="flex items-start gap-1.5 text-[10px] text-muted sm:gap-2 sm:text-xs"
                         >
                           <span className="mt-1 h-1 w-1 flex-shrink-0 rounded-full bg-brown/40 sm:mt-1.5" />
                           {highlight}
@@ -854,7 +854,7 @@ const HorizontalTimeline = () => {
         ref={autoScrollButtonRef}
         type="button"
         onClick={handleAutoScroll}
-        className="absolute bottom-6 left-1/2 z-50 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-2 p-4 text-brown/60 transition-colors duration-150 hover:text-vermillion sm:bottom-8"
+        className="absolute bottom-6 left-1/2 z-50 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-2 p-4 text-muted transition-colors duration-150 hover:text-vermillion sm:bottom-8"
         style={{ pointerEvents: "auto", touchAction: "manipulation" }}
         aria-label={isAutoScrolling ? "Stop auto-scroll" : isRewinding ? "Rewinding to the start" : isAtEnd ? "Rewind to the start" : "Auto-scroll through timeline"}
       >
@@ -913,10 +913,10 @@ const HorizontalTimeline = () => {
           <h1 className="mb-4 text-center font-Fraunces text-4xl font-medium text-brown lg:mb-6 lg:text-5xl xl:text-6xl 2xl:text-7xl">
             My Professional Journey
           </h1>
-          <p className="mb-3 text-center text-xl text-brown/70 lg:mb-4 lg:text-2xl">
+          <p className="mb-3 text-center text-xl text-muted lg:mb-4 lg:text-2xl">
             {uniqueYears[0]} - Present
           </p>
-          <p className="max-w-[320px] text-center text-base text-brown/60 lg:max-w-[400px] lg:text-lg">
+          <p className="max-w-[320px] text-center text-base text-muted lg:max-w-[400px] lg:text-lg">
             A timeline of growth through education, leadership, and engineering.
           </p>
         </div>
@@ -1058,13 +1058,13 @@ const HorizontalTimeline = () => {
                       </svg>
                     </a>
                   ) : (
-                    <p className="mb-1.5 text-sm text-brown/80">
+                    <p className="mb-1.5 text-sm text-brown">
                       {experience.company}
                     </p>
                   )}
 
                   {/* Timeframe and location */}
-                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-brown/60">
+                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
                     <span>{experience.timeframe}</span>
                     <span>|</span>
                     <span className="flex items-center gap-0.5">
@@ -1092,7 +1092,7 @@ const HorizontalTimeline = () => {
                   </div>
 
                   {/* Short description */}
-                  <p className="mb-2 text-xs leading-relaxed text-brown/80">
+                  <p className="mb-2 text-xs leading-relaxed text-brown">
                     {experience.shortDescription}
                   </p>
 
@@ -1102,7 +1102,7 @@ const HorizontalTimeline = () => {
                       {experience.highlights.slice(0, 2).map((highlight, hIndex) => (
                         <li
                           key={hIndex}
-                          className="flex items-start gap-1.5 text-xs text-brown/70"
+                          className="flex items-start gap-1.5 text-xs text-muted"
                         >
                           <span className="mt-1.5 h-1 w-1 flex-shrink-0 rounded-full bg-brown/40" />
                           {highlight}
@@ -1145,10 +1145,10 @@ const HorizontalTimeline = () => {
           <h2 className="mb-3 text-center font-Fraunces text-4xl font-medium text-brown lg:mb-4 lg:text-5xl xl:text-6xl">
             Present Day
           </h2>
-          <p className="mb-2 text-center text-xl text-brown/70 lg:mb-3 lg:text-2xl">
+          <p className="mb-2 text-center text-xl text-muted lg:mb-3 lg:text-2xl">
             Software Engineer at UKG
           </p>
-          <p className="max-w-[320px] text-center text-base text-brown/60 lg:max-w-[400px] lg:text-lg">
+          <p className="max-w-[320px] text-center text-base text-muted lg:max-w-[400px] lg:text-lg">
             Building enterprise solutions and continuing to grow as a developer.
           </p>
           <div className="mt-6 flex gap-3 lg:mt-8 lg:gap-4">

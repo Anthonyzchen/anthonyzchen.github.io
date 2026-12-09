@@ -58,7 +58,7 @@ const ArrowButton = ({ direction, onClick, disabled, buttonRef }) => (
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="flex h-11 w-11 items-center justify-center rounded-full text-brown/70 transition-colors duration-150 hover:text-vermillion disabled:cursor-default disabled:text-brown/25 disabled:hover:text-brown/25"
+    className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:text-vermillion disabled:cursor-default disabled:text-brown/25 disabled:hover:text-brown/25"
     aria-label={direction === "left" ? "Previous project" : "Next project"}
   >
     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -292,7 +292,7 @@ const Projects = () => {
         style={{ backgroundPosition: "center 70%" }}
       />
 
-      <div className="relative flex h-screen flex-col pb-10 pt-6 md:pb-14 md:pt-8">
+      <div className="relative flex h-screen h-svh flex-col pb-10 pt-6 md:pb-14 md:pt-8">
         {/* Header */}
         <div ref={headerRef} className="shrink-0 px-4 pb-4 text-center sm:px-8 md:pb-6">
           <h2 className="mb-2 font-Fraunces text-3xl font-light uppercase tracking-wider text-ink sm:text-4xl md:text-5xl">
@@ -317,7 +317,7 @@ const Projects = () => {
             </svg>
           </div>
 
-          <p className="mx-auto hidden max-w-2xl text-base text-brown/70 sm:block sm:text-lg">
+          <p className="mx-auto hidden max-w-2xl text-base text-muted sm:block sm:text-lg">
             A selection of projects showcasing my work in web development,
             data analysis, and interactive applications.
           </p>
@@ -365,7 +365,7 @@ const Projects = () => {
             onClick={() => step(-1)}
             disabled={nav.atStart}
           />
-          <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-brown/70">
+          <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-muted">
             {nav.first === nav.last ? nav.first + 1 : `${nav.first + 1}–${nav.last + 1}`} / {cardCount}
           </span>
           <ArrowButton

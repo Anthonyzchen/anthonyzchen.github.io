@@ -80,6 +80,7 @@ src/
 |------|-----|-------|
 | beige | #E2D7BB | Primary background |
 | brown | #564E41 | Body text |
+| muted | #605749 | Secondary text (dates, captions). Use this, never `text-brown/NN`: faded brown fails 4.5:1 and reads grey on phones |
 | dark-beige | #DACEAB | Card backgrounds |
 | transparent-beige | #E2D7BB9A | Overlays |
 | mist | #F5F2EB | Light backgrounds |
@@ -138,6 +139,9 @@ Things that were learned the hard way and are cheap to break again:
 - **Clouds must be LIGHTER than the landscape** to register at all, and each
   band samples its own lane of the texture — identical shapes stacked add
   opacity but no volume. They do not animate: only the camera moves them.
+- **The backdrop is `h-lvh`, sized from the canvas box, not the window.**
+  `inset-0` + `innerHeight` resized the scene every time the iOS URL bar slid
+  in or out, and the whole painting jumped.
 - **Lateral parallax is derived, not chosen.** Each layer's follow factor comes
   from how much painting it has past the composition, so a wider source unlocks
   its parallax with no code change.

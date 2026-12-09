@@ -42,16 +42,22 @@ const Hero = () => {
     () => {
       if (prefersReducedMotion()) return;
 
-      gsap.to(contentRef.current, {
-        y: -90,
-        opacity: 0.25,
-        ease: "none",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.6,
-        },
+      // Not on phones: there the hero is a single screen and the name is
+      // still being read while it scrolls, so a fade just turns it grey.
+      // matchMedia reverts the tween if the window crosses the breakpoint.
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 640px)", () => {
+        gsap.to(contentRef.current, {
+          y: -90,
+          opacity: 0.25,
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.6,
+          },
+        });
       });
     },
     { scope: sectionRef }
@@ -133,7 +139,7 @@ const Hero = () => {
       >
         <p
           ref={eyebrowRef}
-          className="mb-7 font-KoHo text-eyebrow font-medium uppercase leading-[1.7] text-balance text-brown/70"
+          className="mb-7 font-KoHo text-eyebrow font-medium uppercase leading-[1.7] text-balance text-muted"
         >
           Software Engineer &amp; App Developer
         </p>
@@ -167,7 +173,7 @@ const Hero = () => {
 
         <p
           ref={ledeRef}
-          className="mt-8 max-w-[34ch] font-KoHo text-lede text-brown/85"
+          className="mt-8 max-w-[34ch] font-KoHo text-lede text-brown"
         >
           Building accessible, aesthetic, and adaptable solutions through
           thoughtful software engineering.
@@ -180,7 +186,7 @@ const Hero = () => {
         className="absolute bottom-[clamp(1.25rem,4vh,2.75rem)] left-gutter z-10 flex items-center gap-3"
       >
         <span className="h-12 w-px bg-gradient-to-b from-transparent to-brown/35" />
-        <span className="font-KoHo text-eyebrow uppercase text-brown/55">
+        <span className="font-KoHo text-eyebrow uppercase text-muted">
           Scroll
         </span>
       </div>
