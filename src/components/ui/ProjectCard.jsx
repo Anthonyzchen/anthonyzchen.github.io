@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import TechBadge from "./TechBadge";
 
@@ -52,7 +52,7 @@ const BrushCorner = ({ position, className = "" }) => {
 
   return (
     <svg
-      className={`absolute h-8 w-8 opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${positionClasses[position]} ${className}`}
+      className={`absolute h-8 w-8 opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${positionClasses[position]} ${className}`}
       viewBox="0 0 32 32"
       fill="none"
     >
@@ -81,17 +81,11 @@ const BrushCorner = ({ position, className = "" }) => {
  */
 const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
   const themeStyles = getThemeStyles(project.theme);
-  const [techExpanded, setTechExpanded] = useState(false);
-  const visibleTechCount = 5;
-  const hasMoreTech = project.technologies.length > visibleTechCount;
-  const displayedTech = techExpanded
-    ? project.technologies
-    : project.technologies.slice(0, visibleTechCount);
 
   return (
     <article
       ref={ref}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-xl border-2 bg-dark-beige/95 shadow-md transition-all duration-500 hover:-translate-y-1 hover:shadow-xl ${themeStyles.border}`}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-xl border-2 bg-dark-beige/95 shadow-md transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-1 hover:shadow-xl ${themeStyles.border}`}
     >
       {/* Ink brush corner accents */}
       <BrushCorner position="top-left" className={themeStyles.accent} />
@@ -107,12 +101,12 @@ const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
       {/* Image */}
       <div className="relative z-[1] aspect-[5/2] w-full overflow-hidden bg-dark-beige">
         <img
-          className="h-full w-full object-cover transition-transform duration-900 ease-out group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-150 ease-out group-hover:scale-105"
           src={imageUrl}
           alt={`${project.title} project preview`}
         />
         {/* Overlay gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-brown/20 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brown/20 to-transparent opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
       </div>
 
       {/* Content */}
@@ -133,34 +127,16 @@ const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
 
         {/* Bottom section — pinned to bottom */}
         <div className="mt-auto shrink-0">
-          {/* Tech stack */}
+          {/* Tech stack — every badge, always. Six to nine fit in two rows, and
+              a "+N" toggle inside a fixed-height card squeezed the description
+              each time it opened. */}
           <div className="mb-3">
             <ul className="flex flex-wrap gap-1.5">
-              {displayedTech.map((tech, index) => (
-                <li key={index}>
+              {project.technologies.map((tech) => (
+                <li key={tech}>
                   <TechBadge name={tech} />
                 </li>
               ))}
-              {hasMoreTech && !techExpanded && (
-                <li>
-                  <button
-                    onClick={() => setTechExpanded(true)}
-                    className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-brown/60 transition-all duration-300 hover:border-brown/40 hover:text-brown"
-                  >
-                    +{project.technologies.length - visibleTechCount}
-                  </button>
-                </li>
-              )}
-              {hasMoreTech && techExpanded && (
-                <li>
-                  <button
-                    onClick={() => setTechExpanded(false)}
-                    className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-brown/60 transition-all duration-300 hover:border-brown/40 hover:text-brown"
-                  >
-                    Show less
-                  </button>
-                </li>
-              )}
             </ul>
           </div>
 
@@ -173,7 +149,7 @@ const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
               href={project.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-medium text-ink transition-all duration-300 hover:bg-ink hover:text-beige"
+              className="relative before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-beige"
             >
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
@@ -186,7 +162,7 @@ const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
               href={posterUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-medium text-ink transition-all duration-300 hover:bg-ink hover:text-beige"
+              className="relative before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-beige"
             >
               <svg
                 className="h-4 w-4"
@@ -207,7 +183,7 @@ const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
           {project.appPage && (
             <Link
               to={project.appPage}
-              className="inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-medium text-ink transition-all duration-300 hover:bg-ink hover:text-beige"
+              className="relative before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-beige"
             >
               <svg
                 className="h-4 w-4"
@@ -230,7 +206,7 @@ const ProjectCard = forwardRef(({ project, imageUrl, posterUrl }, ref) => {
               href={project.demo}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brown px-3 py-1.5 text-sm font-medium text-beige transition-all duration-300 hover:bg-ink"
+              className="relative before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] inline-flex items-center gap-1.5 rounded-lg bg-brown px-3 py-1.5 text-sm font-medium text-beige transition-colors duration-150 hover:bg-ink"
             >
               <svg
                 className="h-4 w-4"

@@ -86,13 +86,29 @@ export const createInkScene = (canvas, { reducedMotion = false } = {}) => {
     return scrollableCache;
   };
 
+  /**
+   * Sized from the canvas's own box, not the window. The backdrop is
+   * `h-lvh`, the height with the browser toolbar retracted, so it stays put
+   * while iOS Safari's URL bar slides in and out. Sizing from innerHeight
+   * re-laid-out the painting for a new aspect on every scroll-direction flip,
+   * which read as the whole landscape jumping.
+   */
+  let lastW = 0;
+  let lastH = 0;
+  let lastDpr = 0;
   const resize = () => {
     scrollableCache = null;
-    const { innerWidth: w, innerHeight: h } = window;
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
     // Mobile GPUs get a lower ceiling; a retina phone at full DPR is a lot of
     // fragments for a backdrop nobody is looking at directly.
     const maxDpr = w > 640 ? 2 : 1.5;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (w === lastW && h === lastH && dpr === lastDpr) return;
+    lastW = w;
+    lastH = h;
+    lastDpr = dpr;
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();

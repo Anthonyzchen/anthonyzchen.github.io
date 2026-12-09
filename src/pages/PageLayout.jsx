@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import Footer from "../components/Footer/Footer";
 import Logo from "../components/Logo/Logo";
 import Preloader from "../components/Preloader/Preloader";
+import ScrollProgress from "../components/ScrollProgress/ScrollProgress";
 import { Outlet } from "react-router-dom";
 
 // Lazy so three.js lands in its own chunk and never blocks first paint.
@@ -17,6 +18,7 @@ const PageLayout = () => {
         <InkScene />
       </Suspense>
       <Preloader />
+      <ScrollProgress />
       <Logo />
       <Outlet />
       <Footer />

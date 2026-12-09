@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TechBadge } from "../components/ui";
 import experienceData from "../data/experience.json";
-import { EASE, DURATION } from "../lib/motion";
+import { EASE, prefersReducedMotion } from "../lib/motion";
 import { clearPanRange, setPan, setPanRange } from "../lib/sceneScroll";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -145,7 +145,7 @@ const ExpandableTechStack = ({ technologies, visibleCount = 5, size = "sm" }) =>
         <li>
           <button
             onClick={() => setExpanded(true)}
-            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-brown/60 transition-all duration-300 hover:border-brown/40 hover:text-brown"
+            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-muted transition-all duration-300 hover:border-brown/40 hover:text-brown"
           >
             +{technologies.length - visibleCount}
           </button>
@@ -155,7 +155,7 @@ const ExpandableTechStack = ({ technologies, visibleCount = 5, size = "sm" }) =>
         <li>
           <button
             onClick={() => setExpanded(false)}
-            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-brown/60 transition-all duration-300 hover:border-brown/40 hover:text-brown"
+            className="inline-flex items-center rounded-full border border-brown/20 bg-beige px-3 py-1 text-xs font-medium text-muted transition-all duration-300 hover:border-brown/40 hover:text-brown"
           >
             Show less
           </button>
@@ -340,13 +340,13 @@ const VerticalTimeline = () => {
                       </svg>
                     </a>
                   ) : (
-                    <p className="mb-1.5 text-xs text-brown/80 sm:mb-2 sm:text-sm">
+                    <p className="mb-1.5 text-xs text-brown sm:mb-2 sm:text-sm">
                       {experience.company}
                     </p>
                   )}
 
                   {/* Timeframe and location */}
-                  <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-brown/60 sm:mb-2 sm:gap-x-2 sm:gap-y-1 sm:text-xs">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-muted sm:mb-2 sm:gap-x-2 sm:gap-y-1 sm:text-xs">
                     <span>{experience.timeframe}</span>
                     <span>|</span>
                     <span className="flex items-center gap-0.5 sm:gap-1">
@@ -374,7 +374,7 @@ const VerticalTimeline = () => {
                   </div>
 
                   {/* Short description */}
-                  <p className="mb-2 text-xs leading-relaxed text-brown/80 sm:mb-3 sm:text-sm">
+                  <p className="mb-2 text-xs leading-relaxed text-brown sm:mb-3 sm:text-sm">
                     {experience.shortDescription}
                   </p>
 
@@ -384,7 +384,7 @@ const VerticalTimeline = () => {
                       {experience.highlights.slice(0, 2).map((highlight, hIndex) => (
                         <li
                           key={hIndex}
-                          className="flex items-start gap-1.5 text-[10px] text-brown/70 sm:gap-2 sm:text-xs"
+                          className="flex items-start gap-1.5 text-[10px] text-muted sm:gap-2 sm:text-xs"
                         >
                           <span className="mt-1 h-1 w-1 flex-shrink-0 rounded-full bg-brown/40 sm:mt-1.5" />
                           {highlight}
@@ -422,18 +422,10 @@ const HorizontalTimeline = () => {
   const [isRewinding, setIsRewinding] = useState(false);
   const autoScrollTweenRef = useRef(null);
   const scrollTriggerRef = useRef(null);
-  const bounceAnimationRef = useRef(null);
 
   // Refs to track state inside ScrollTrigger callback
   const isAtEndRef = useRef(false);
   const isRewindingRef = useRef(false);
-
-  // Ref for scroll blocking function
-  const blockScrollRef = useRef((e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    return false;
-  });
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -461,21 +453,10 @@ const HorizontalTimeline = () => {
         autoScrollTweenRef.current = null;
       }
       if (isRewindingRef.current) {
-        // Remove scroll blockers
-        const blockScroll = blockScrollRef.current;
-        document.removeEventListener("wheel", blockScroll, { capture: true });
-        document.removeEventListener("touchmove", blockScroll, { capture: true });
-        document.body.style.overflow = "";
-        if (window.lenis) {
-          window.lenis.start();
-        }
         setIsRewinding(false);
       }
       setIsAutoScrolling(false);
       setIsAtEnd(false);
-      if (bounceAnimationRef.current) {
-        bounceAnimationRef.current.play();
-      }
 
       const newWidth = window.innerWidth;
 
@@ -532,6 +513,10 @@ const HorizontalTimeline = () => {
 
     // Safety check - don't initialize if elements aren't ready
     if (!container || !horizontal) return;
+
+    // Under reduced motion the pinned scroll still navigates the section, but
+    // the cards sit in their final state instead of turning in.
+    const reducedMotion = prefersReducedMotion();
 
     // Calculate dimensions
     const scrollWidth = horizontal.scrollWidth - window.innerWidth;
@@ -636,15 +621,18 @@ const HorizontalTimeline = () => {
           const currentScreenWidth = window.innerWidth;
           const currentSegmentWidth = currentScreenWidth >= 1536 ? 480 : currentScreenWidth >= 1280 ? 440 : 400;
           const cardCenterX = currentScreenWidth + (index + 0.5) * currentSegmentWidth; // intro screen + card position
-          const scrollWhenCentered = cardCenterX - (currentScreenWidth / 2);
           const totalScrollWidth = horizontal.scrollWidth - currentScreenWidth;
-          const cardCenterProgress = scrollWhenCentered / totalScrollWidth;
 
-          // Animation window: complete exactly when card center hits screen center
+          // Animation window: complete when the card's centre crosses into the
+          // right-hand third of the screen. Finishing only at dead centre left
+          // the card people were about to read still faded on its way in.
+          const scrollWhenReadable = cardCenterX - (currentScreenWidth * 2) / 3;
+          const cardEnd = scrollWhenReadable / totalScrollWidth;
           const animationDuration = 0.04; // 4% of scroll for smooth animation
-          const cardStart = cardCenterProgress - animationDuration;
-          const cardEnd = cardCenterProgress; // Fully visible exactly when centered
-          const cardProgress = Math.min(1, Math.max(0, (prog - cardStart) / (cardEnd - cardStart)));
+          const cardStart = cardEnd - animationDuration;
+          const cardProgress = reducedMotion
+            ? 1
+            : Math.min(1, Math.max(0, (prog - cardStart) / (cardEnd - cardStart)));
 
           // Easing function for smoother animation
           const eased = cardProgress < 0.5
@@ -656,21 +644,28 @@ const HorizontalTimeline = () => {
           // Slight rotation that straightens out
           const rotation = index % 2 === 0 ? -3 : 3;
 
+          // No blur: a per-frame filter on every card was the costliest thing
+          // on this scroll, and opacity plus the small turn carry the reveal.
           card.style.opacity = eased;
           card.style.transform = `translate3d(0, ${yOffset * (1 - eased)}px, 0) rotate(${rotation * (1 - eased)}deg)`;
-          card.style.filter = `blur(${(1 - eased) * 4}px)`;
         });
       },
     });
 
-    // Bounce animation for auto-scroll button (vertical bounce like Hero)
-    if (autoScrollButtonRef.current) {
-      bounceAnimationRef.current = gsap.to(autoScrollButtonRef.current, {
-        y: 8,
-        duration: DURATION.slow,
-        repeat: -1,
-        yoyo: true,
-        ease: EASE,
+    // One nudge on the Journey button the first time the section pins, then
+    // stillness. A hint should be short; an endless bounce competes with the
+    // cards for the eye.
+    if (autoScrollButtonRef.current && !reducedMotion) {
+      ScrollTrigger.create({
+        trigger: container,
+        start: "top top",
+        once: true,
+        onEnter: () => {
+          gsap
+            .timeline({ defaults: { duration: 0.25, ease: EASE } })
+            .to(autoScrollButtonRef.current, { y: 8 })
+            .to(autoScrollButtonRef.current, { y: 0 });
+        },
       });
     }
 
@@ -680,10 +675,6 @@ const HorizontalTimeline = () => {
       if (autoScrollTweenRef.current) {
         autoScrollTweenRef.current.kill();
         autoScrollTweenRef.current = null;
-      }
-      if (bounceAnimationRef.current) {
-        bounceAnimationRef.current.kill();
-        bounceAnimationRef.current = null;
       }
       // The pin is going away — most often because a resize crossed into the
       // mobile layout, which renders the vertical timeline instead. A stale
@@ -696,46 +687,24 @@ const HorizontalTimeline = () => {
     };
   }, []); // Empty deps - ScrollTrigger.refresh() handles resize updates
 
-  // Handle auto-scroll through the timeline
-  const handleAutoScroll = (e) => {
-    // Prevent event bubbling issues
-    e.preventDefault();
-    e.stopPropagation();
+  // If Lenis is still easing out a wheel flick, it keeps writing scrollY; the
+  // tween's autoKill reads that as the reader taking over and dies at once.
+  // stop() + start() resets Lenis's velocity so the tween owns the scroll.
+  const settleLenis = () => {
+    window.lenis?.stop();
+    window.lenis?.start();
+  };
 
-    // Stop Lenis scroll momentum immediately
-    if (window.lenis) {
-      window.lenis.stop();
-      // Resume after a brief moment
-      setTimeout(() => {
-        if (window.lenis) window.lenis.start();
-      }, 50);
-    }
-
-    // Don't allow stopping during rewind
-    if (isRewinding) {
-      return;
-    }
-
+  // Handle auto-scroll through the timeline. A plain onClick: it fires after
+  // both a tap and a mouse press, and from Enter / Space on the keyboard.
+  const handleAutoScroll = () => {
     if (isAutoScrolling) {
-      // Stop auto-scroll (only for forward journey, not rewind)
-      if (autoScrollTweenRef.current) {
-        autoScrollTweenRef.current.kill();
-      }
-      // Resume bounce animation
-      if (bounceAnimationRef.current) {
-        bounceAnimationRef.current.play();
-      }
+      autoScrollTweenRef.current?.kill();
+      autoScrollTweenRef.current = null;
       setIsAutoScrolling(false);
       return;
     }
 
-    // Pause bounce animation during auto-scroll for stability
-    if (bounceAnimationRef.current) {
-      bounceAnimationRef.current.pause();
-      gsap.set(autoScrollButtonRef.current, { y: 0 });
-    }
-
-    // Use the ScrollTrigger's end position directly
     const trigger = scrollTriggerRef.current;
     if (!trigger) return;
 
@@ -744,12 +713,15 @@ const HorizontalTimeline = () => {
     const triggerEnd = trigger.end;
     const totalScrollDistance = triggerEnd - triggerStart;
 
-    // Total journey takes a fixed time (e.g., 30 seconds for the full timeline)
+    // Total journey takes a fixed time (30 seconds for the full timeline)
     const totalDuration = 30;
     const pixelsPerSecond = totalScrollDistance / totalDuration;
 
-    // If at the end, scroll back to the beginning quickly
-    if (isAtEnd) {
+    // At the end: go back to the start. Going back is a closing move, so it
+    // is fast (0.6s at most), and any wheel or touch cancels it, because
+    // autoKill hands control straight back to the reader.
+    if (isAtEnd || isRewinding) {
+      autoScrollTweenRef.current?.kill();
       const rewindDistance = Math.max(0, currentScroll - triggerStart);
 
       if (rewindDistance <= 10) {
@@ -758,43 +730,30 @@ const HorizontalTimeline = () => {
         return;
       }
 
-      // Rewind at 3x speed - no stopping allowed
-      const duration = Math.max(2, rewindDistance / (pixelsPerSecond * 3));
+      if (prefersReducedMotion()) {
+        window.scrollTo({ top: triggerStart, behavior: "auto" });
+        setIsAtEnd(false);
+        return;
+      }
 
       setIsRewinding(true);
-      setIsAutoScrolling(false); // Not showing as "auto scrolling" during rewind
+      setIsAutoScrolling(false);
+      settleLenis();
 
-      // Block scrolling during rewind (like preloader does)
-      if (window.lenis) {
-        window.lenis.stop();
-      }
-      document.body.style.overflow = "hidden";
-
-      // Block wheel and touch scroll events
-      const blockScroll = blockScrollRef.current;
-      document.addEventListener("wheel", blockScroll, { passive: false, capture: true });
-      document.addEventListener("touchmove", blockScroll, { passive: false, capture: true });
-
+      // Interrupted part-way, leave isAtEnd to the trigger's progress check
+      // rather than forcing it: the reader may still be at the end.
       autoScrollTweenRef.current = gsap.to(window, {
-        scrollTo: { y: triggerStart, autoKill: false },
-        duration: duration,
-        ease: EASE,
+        scrollTo: { y: triggerStart, autoKill: true },
+        duration: 0.6,
+        ease: "power2.inOut",
         onComplete: () => {
-          // Remove scroll blockers
-          document.removeEventListener("wheel", blockScroll, { capture: true });
-          document.removeEventListener("touchmove", blockScroll, { capture: true });
-
-          // Re-enable scrolling
-          document.body.style.overflow = "";
-          if (window.lenis) {
-            window.lenis.start();
-          }
-
+          autoScrollTweenRef.current = null;
           setIsRewinding(false);
           setIsAtEnd(false);
-          if (bounceAnimationRef.current) {
-            bounceAnimationRef.current.play();
-          }
+        },
+        onInterrupt: () => {
+          autoScrollTweenRef.current = null;
+          setIsRewinding(false);
         },
       });
       return;
@@ -812,23 +771,20 @@ const HorizontalTimeline = () => {
     const duration = remainingDistance / pixelsPerSecond;
 
     setIsAutoScrolling(true);
+    settleLenis();
 
     autoScrollTweenRef.current = gsap.to(window, {
       scrollTo: { y: triggerEnd, autoKill: true },
       duration: duration,
       ease: "none",
       onComplete: () => {
+        autoScrollTweenRef.current = null;
         setIsAutoScrolling(false);
         setIsAtEnd(true);
-        if (bounceAnimationRef.current) {
-          bounceAnimationRef.current.play();
-        }
       },
       onInterrupt: () => {
+        autoScrollTweenRef.current = null;
         setIsAutoScrolling(false);
-        if (bounceAnimationRef.current) {
-          bounceAnimationRef.current.play();
-        }
       },
     });
   };
@@ -896,13 +852,11 @@ const HorizontalTimeline = () => {
       {/* Auto-scroll button - fixed to viewport bottom center */}
       <button
         ref={autoScrollButtonRef}
-        onMouseDown={handleAutoScroll}
-        onTouchEnd={handleAutoScroll}
-        className={`absolute bottom-6 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2 p-4 transition-colors sm:bottom-8 ${
-          isRewinding ? "cursor-not-allowed text-brown/40" : "cursor-pointer text-brown/60 hover:text-vermillion"
-        }`}
+        type="button"
+        onClick={handleAutoScroll}
+        className="absolute bottom-6 left-1/2 z-50 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-2 p-4 text-muted transition-colors duration-150 hover:text-vermillion sm:bottom-8"
         style={{ pointerEvents: "auto", touchAction: "manipulation" }}
-        aria-label={isAutoScrolling ? "Stop auto-scroll" : isRewinding ? "Rewinding" : "Auto-scroll through timeline"}
+        aria-label={isAutoScrolling ? "Stop auto-scroll" : isRewinding ? "Rewinding to the start" : isAtEnd ? "Rewind to the start" : "Auto-scroll through timeline"}
       >
         <span className="min-w-[80px] text-center text-xs uppercase tracking-widest">
           {isRewinding ? "Rewinding" : isAutoScrolling ? "Stop" : isAtEnd ? "Rewind" : "Journey"}
@@ -959,10 +913,10 @@ const HorizontalTimeline = () => {
           <h1 className="mb-4 text-center font-Fraunces text-4xl font-medium text-brown lg:mb-6 lg:text-5xl xl:text-6xl 2xl:text-7xl">
             My Professional Journey
           </h1>
-          <p className="mb-3 text-center text-xl text-brown/70 lg:mb-4 lg:text-2xl">
+          <p className="mb-3 text-center text-xl text-muted lg:mb-4 lg:text-2xl">
             {uniqueYears[0]} - Present
           </p>
-          <p className="max-w-[320px] text-center text-base text-brown/60 lg:max-w-[400px] lg:text-lg">
+          <p className="max-w-[320px] text-center text-base text-muted lg:max-w-[400px] lg:text-lg">
             A timeline of growth through education, leadership, and engineering.
           </p>
         </div>
@@ -1104,13 +1058,13 @@ const HorizontalTimeline = () => {
                       </svg>
                     </a>
                   ) : (
-                    <p className="mb-1.5 text-sm text-brown/80">
+                    <p className="mb-1.5 text-sm text-brown">
                       {experience.company}
                     </p>
                   )}
 
                   {/* Timeframe and location */}
-                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-brown/60">
+                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
                     <span>{experience.timeframe}</span>
                     <span>|</span>
                     <span className="flex items-center gap-0.5">
@@ -1138,7 +1092,7 @@ const HorizontalTimeline = () => {
                   </div>
 
                   {/* Short description */}
-                  <p className="mb-2 text-xs leading-relaxed text-brown/80">
+                  <p className="mb-2 text-xs leading-relaxed text-brown">
                     {experience.shortDescription}
                   </p>
 
@@ -1148,7 +1102,7 @@ const HorizontalTimeline = () => {
                       {experience.highlights.slice(0, 2).map((highlight, hIndex) => (
                         <li
                           key={hIndex}
-                          className="flex items-start gap-1.5 text-xs text-brown/70"
+                          className="flex items-start gap-1.5 text-xs text-muted"
                         >
                           <span className="mt-1.5 h-1 w-1 flex-shrink-0 rounded-full bg-brown/40" />
                           {highlight}
@@ -1191,10 +1145,10 @@ const HorizontalTimeline = () => {
           <h2 className="mb-3 text-center font-Fraunces text-4xl font-medium text-brown lg:mb-4 lg:text-5xl xl:text-6xl">
             Present Day
           </h2>
-          <p className="mb-2 text-center text-xl text-brown/70 lg:mb-3 lg:text-2xl">
+          <p className="mb-2 text-center text-xl text-muted lg:mb-3 lg:text-2xl">
             Software Engineer at UKG
           </p>
-          <p className="max-w-[320px] text-center text-base text-brown/60 lg:max-w-[400px] lg:text-lg">
+          <p className="max-w-[320px] text-center text-base text-muted lg:max-w-[400px] lg:text-lg">
             Building enterprise solutions and continuing to grow as a developer.
           </p>
           <div className="mt-6 flex gap-3 lg:mt-8 lg:gap-4">

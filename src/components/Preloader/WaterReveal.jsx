@@ -9,8 +9,12 @@ import { VERT, FRAG } from "./rainShaders";
  * behind. `u_progress` drives the reveal over `duration`; `onComplete` fires
  * once the pane is clear. Falls back to a plain fade when WebGL is
  * unavailable or the user prefers reduced motion.
+ *
+ * `quick` skips the rain entirely for a 300ms fade: repeat visits in the same
+ * session and reduced motion. Any wheel, key or tap ends the full reveal
+ * early, so nobody is held behind it.
  */
-const WaterReveal = ({ onComplete, duration = 5000 }) => {
+const WaterReveal = ({ onComplete, duration = 5000, quick = false }) => {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -24,7 +28,40 @@ const WaterReveal = ({ onComplete, duration = 5000 }) => {
     const finish = () => {
       if (done) return;
       done = true;
+      removeSkipListeners();
       if (onComplete) onComplete();
+    };
+
+    // --- Skip on input: fade the pane out fast instead of holding the page ---
+    // If the backdrop hasn't drawn yet, the pane stays (rain still running)
+    // until it has, capped at the same 1.5s the handoff allows: clearing the
+    // glass onto an empty canvas is exactly what the handoff exists to avoid.
+    let skipping = false;
+    let fading = false;
+    const fadeOut = () => {
+      window.removeEventListener("scene:ready", fadeOut);
+      if (done || fading) return;
+      fading = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      canvas.style.transition = "opacity 200ms cubic-bezier(0.7, 0, 0.84, 0)";
+      canvas.style.opacity = "0";
+      timers.push(setTimeout(finish, 200));
+    };
+    const skip = () => {
+      if (done || skipping) return;
+      skipping = true;
+      if (window.__sceneReady) {
+        fadeOut();
+        return;
+      }
+      window.addEventListener("scene:ready", fadeOut, { once: true });
+      timers.push(setTimeout(fadeOut, 1500));
+    };
+    const SKIP_EVENTS = ["wheel", "keydown", "pointerdown", "touchstart"];
+    const removeSkipListeners = () => {
+      SKIP_EVENTS.forEach((type) => window.removeEventListener(type, skip));
+      window.removeEventListener("scene:ready", fadeOut);
     };
 
     const prefersReduced = window.matchMedia(
@@ -39,19 +76,30 @@ const WaterReveal = ({ onComplete, duration = 5000 }) => {
     sizeCanvas();
 
     // --- Fallback: a plain beige cover that fades out ---
+    // Quick (repeat visit / reduced motion): no hold, 300ms. No WebGL on a
+    // first visit: a short hold, then the original 700ms fade.
     const runFallback = () => {
       canvas.style.background = "#E2D7BB";
-      const hold = prefersReduced ? 150 : 450;
+      const hold = quick ? 30 : 450; // one frame so the cover paints before it fades
+      const fade = quick ? 300 : 700;
       timers.push(
         setTimeout(() => {
-          canvas.style.transition = "opacity 700ms ease";
+          if (skipping) return;
+          canvas.style.transition = `opacity ${fade}ms ease`;
           canvas.style.opacity = "0";
         }, hold)
       );
-      timers.push(setTimeout(finish, hold + 760));
+      timers.push(setTimeout(finish, hold + fade + 60));
     };
 
+    if (!quick) {
+      SKIP_EVENTS.forEach((type) =>
+        window.addEventListener(type, skip, { passive: true })
+      );
+    }
+
     const gl =
+      !quick &&
       !prefersReduced &&
       canvas.getContext("webgl", {
         alpha: true,
@@ -61,7 +109,10 @@ const WaterReveal = ({ onComplete, duration = 5000 }) => {
 
     if (!gl) {
       runFallback();
-      return () => timers.forEach(clearTimeout);
+      return () => {
+        timers.forEach(clearTimeout);
+        removeSkipListeners();
+      };
     }
 
     // --- Compile + link ---
@@ -96,7 +147,10 @@ const WaterReveal = ({ onComplete, duration = 5000 }) => {
         );
       }
       runFallback();
-      return () => timers.forEach(clearTimeout);
+      return () => {
+        timers.forEach(clearTimeout);
+        removeSkipListeners();
+      };
     }
 
     // --- Fullscreen quad ---
@@ -152,13 +206,14 @@ const WaterReveal = ({ onComplete, duration = 5000 }) => {
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       timers.forEach(clearTimeout);
+      removeSkipListeners();
       window.removeEventListener("resize", onResize);
       // Deliberately NOT calling WEBGL_lose_context.loseContext(): React
       // StrictMode double-invokes effects (mount -> cleanup -> mount), and
       // losing the context here leaves it permanently dead for the second
       // mount. The GPU context is released by GC on real unmount.
     };
-  }, [duration, onComplete]);
+  }, [duration, onComplete, quick]);
 
   return (
     <canvas

@@ -3,6 +3,9 @@
  * Displays a technology name in a styled pill/badge format
  * Supports size variants: "sm" (default) or "md"
  * Supports variant: "default" or "accent" (vermillion)
+ *
+ * Not interactive, so no hover state: a badge that reacts to the pointer
+ * reads as a button and then does nothing when clicked.
  */
 const TechBadge = ({ name, size = "sm", variant = "default" }) => {
   const sizeClasses = {
@@ -11,15 +14,13 @@ const TechBadge = ({ name, size = "sm", variant = "default" }) => {
   };
 
   const variantClasses = {
-    default:
-      "border-brown/20 bg-beige text-brown hover:border-brown/40 hover:bg-ink hover:text-beige",
-    accent:
-      "border-vermillion/30 bg-beige text-vermillion hover:border-vermillion hover:bg-vermillion hover:text-beige",
+    default: "border-brown/20 bg-beige text-brown",
+    accent: "border-vermillion/30 bg-beige text-vermillion",
   };
 
   return (
     <div
-      className={`inline-flex items-center rounded-full border font-medium transition-all duration-300 ${sizeClasses[size]} ${variantClasses[variant]}`}
+      className={`inline-flex items-center rounded-full border font-medium ${sizeClasses[size]} ${variantClasses[variant]}`}
     >
       {name}
     </div>

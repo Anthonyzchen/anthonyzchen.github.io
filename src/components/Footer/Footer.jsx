@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { EASE, DURATION, STAGGER } from "../../lib/motion";
+import { EASE, DURATION, STAGGER, prefersReducedMotion } from "../../lib/motion";
 
 /**
  * BrushStroke - Decorative ink brush stroke SVG
@@ -24,23 +23,97 @@ const BrushStroke = ({ className = "" }) => (
   </svg>
 );
 
-const CopyEmail = ({ email, className = "" }) => {
-  const [copied, setCopied] = useState(false);
+/** What to tell someone whose copy failed: touch has no keyboard shortcut. */
+const manualCopyHint = () => {
+  if (window.matchMedia("(pointer: coarse)").matches) return "Press and hold to copy";
+  return /Mac/.test(navigator.platform || navigator.userAgent)
+    ? "Press Cmd+C to copy"
+    : "Press Ctrl+C to copy";
+};
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(email).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+/**
+ * Click to copy the address. "Copied" is laid over the address in the same
+ * grid cell, so the row never changes width, and a polite live region says it
+ * aloud. If the clipboard refuses (insecure context, permission), the address
+ * is selected and the visitor is told which keys copy it: a click always gets
+ * a visible answer.
+ */
+const CopyEmail = ({ email, className = "" }) => {
+  const [status, setStatus] = useState("idle"); // idle | copied | manual
+  const addressRef = useRef(null);
+  const timerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const resetAfter = (ms) => {
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setStatus("idle"), ms);
   };
 
+  const fallBack = (error) => {
+    console.warn("[CopyEmail] clipboard write failed:", { error });
+    // The rejection can land after the footer has unmounted.
+    if (!addressRef.current) return;
+    const range = document.createRange();
+    range.selectNodeContents(addressRef.current);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    setStatus("manual");
+    resetAfter(5000);
+  };
+
+  const handleCopy = () => {
+    if (!navigator.clipboard) {
+      fallBack(new Error("Clipboard API unavailable"));
+      return;
+    }
+    navigator.clipboard
+      .writeText(email)
+      .then(() => {
+        setStatus("copied");
+        resetAfter(2000);
+      })
+      .catch(fallBack);
+  };
+
+  const copied = status === "copied";
+
   return (
-    <button
-      onClick={handleCopy}
-      className={`cursor-pointer transition-colors hover:text-vermillion ${className}`}
-    >
-      {copied ? "Copied!" : email}
-    </button>
+    <span className="relative inline-flex flex-col items-center">
+      <button
+        type="button"
+        onClick={handleCopy}
+        className={`grid cursor-pointer transition-colors duration-150 hover:text-vermillion ${className}`}
+        aria-label={`Copy email address ${email}`}
+      >
+        <span
+          ref={addressRef}
+          className={`col-start-1 row-start-1 select-text transition-opacity duration-150 ${copied ? "opacity-0" : "opacity-100"}`}
+        >
+          {email}
+        </span>
+        <span
+          aria-hidden="true"
+          className={`col-start-1 row-start-1 transition-opacity duration-150 ${copied ? "opacity-100" : "opacity-0"}`}
+        >
+          Copied
+        </span>
+      </button>
+      {/* Out of flow, so showing it moves nothing */}
+      {status === "manual" && (
+        <span className="absolute top-full mt-1 whitespace-nowrap text-xs text-muted">
+          {manualCopyHint()}
+        </span>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {copied
+          ? "Email address copied"
+          : status === "manual"
+            ? `Address selected. ${manualCopyHint()}.`
+            : ""}
+      </span>
+    </span>
   );
 };
 
@@ -51,6 +124,7 @@ const Footer = () => {
   // Staggered entrance for footer content
   useGSAP(() => {
     if (!contentRef.current) return;
+    if (prefersReducedMotion()) return;
     const elements = contentRef.current.children;
 
     gsap.fromTo(
@@ -72,54 +146,6 @@ const Footer = () => {
     );
   });
 
-  useGSAP(() => {
-    let isSnapping = false;
-    let scrollTimeout;
-
-    const checkSnap = () => {
-      if (isSnapping) return;
-
-      const footer = footerRef.current;
-      if (!footer) return;
-
-      const rect = footer.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-
-      // Snap zone: footer top is between 15% and 85% of viewport
-      if (rect.top > viewportHeight * 0.15 && rect.top < viewportHeight * 0.85) {
-        isSnapping = true;
-
-        // Determine snap direction based on position
-        const snapToFooter = rect.top < viewportHeight * 0.5;
-        const targetY = snapToFooter
-          ? window.scrollY + rect.top
-          : window.scrollY + rect.top - viewportHeight;
-
-        gsap.to(window, {
-          scrollTo: { y: snapToFooter ? footer : targetY, autoKill: true },
-          duration: 0.8,
-          ease: "power2.inOut",
-          onComplete: () => {
-            isSnapping = false;
-          },
-          onInterrupt: () => {
-            isSnapping = false;
-          },
-        });
-      }
-    };
-
-    // Detect when scrolling stops
-    ScrollTrigger.create({
-      trigger: footerRef.current,
-      start: "top bottom",
-      end: "bottom bottom",
-      onUpdate: () => {
-        clearTimeout(scrollTimeout);
-        scrollTimeout = setTimeout(checkSnap, 150);
-      },
-    });
-  });
   const socialsData = [
     {
       href: "https://github.com/Anzchen",
@@ -149,7 +175,7 @@ const Footer = () => {
   ];
 
   return (
-    <footer ref={footerRef} className="relative flex h-screen w-full flex-col overflow-hidden">
+    <footer ref={footerRef} className="relative flex min-h-svh w-full flex-col overflow-hidden">
       {/* Faded painting background overlay */}
       <div
         className="pointer-events-none absolute inset-0 bg-painting bg-cover bg-center opacity-[0.04]"
@@ -167,7 +193,7 @@ const Footer = () => {
         <BrushStroke className="mb-6 text-vermillion/40" />
 
         {/* About text */}
-        <p className="max-w-xl text-center text-sm leading-relaxed text-brown/80 sm:text-base">
+        <p className="max-w-xl text-center text-sm leading-relaxed text-brown sm:text-base">
           This portfolio reflects my journey as a developer and my connection to
           my Chinese and Taiwanese roots. Built with React, Tailwind CSS, GSAP,
           and three.js, it evolves alongside my growth.
@@ -182,10 +208,10 @@ const Footer = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Visit Anthony's ${social.label} profile`}
-              className="group flex h-12 w-12 items-center justify-center rounded-full border border-brown/20 text-brown transition-all duration-300 hover:-translate-y-1 hover:border-vermillion hover:bg-vermillion hover:text-beige hover:shadow-md"
+              className="group flex h-12 w-12 items-center justify-center rounded-full border border-brown/20 text-brown transition-[transform,background-color,border-color,color,box-shadow] duration-150 hover:-translate-y-1 hover:border-vermillion hover:bg-vermillion hover:text-beige hover:shadow-md"
             >
               <i
-                className={`fa-brands ${social.icon} text-lg transition-transform duration-300 group-hover:scale-115`}
+                className={`fa-brands ${social.icon} text-lg transition-transform duration-150 group-hover:scale-110`}
                 aria-hidden="true"
               ></i>
             </a>
@@ -193,7 +219,7 @@ const Footer = () => {
         </div>
 
         {/* Contact info */}
-        <div className="mt-12 flex flex-col items-center gap-4 text-center text-sm text-brown/70 sm:flex-row sm:gap-8">
+        <div className="mt-12 flex flex-col items-center gap-4 text-center text-sm text-muted sm:flex-row sm:gap-8">
           <CopyEmail email="anthonyzchen@yahoo.com" />
           <span className="hidden text-brown/30 sm:inline">|</span>
           <span>Boston & New York</span>
@@ -203,7 +229,7 @@ const Footer = () => {
             href="https://azcstudios.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-vermillion"
+            className="transition-colors duration-150 hover:text-vermillion"
           >
             AZC Studios
           </a>
@@ -213,7 +239,7 @@ const Footer = () => {
       {/* Bottom bar - fixed height at bottom */}
       <div className="relative border-t border-ink/10">
         <div className="px-6 py-4 sm:px-8">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-xs text-brown/60 sm:flex-row">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-xs text-muted sm:flex-row">
             <p>
               <span className="mr-1">&copy;</span>
               {new Date().getFullYear()} AZC Studios LLC

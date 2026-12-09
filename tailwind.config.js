@@ -34,6 +34,10 @@ export default {
       colors: {
         'beige': '#E2D7BB',
         'brown': '#564E41',
+        // Secondary text (dates, locations, captions). Solid, not brown at
+        // an opacity: 4.96:1 on beige and 4.53:1 on dark-beige cards, where
+        // brown/70 managed 3.1:1 and read as grey on phones.
+        'muted': '#605749',
         'dark-beige': '#DACEAB',
         'transparent-beige': '#E2D7BB9A',
         'ink': '#2C2825',
