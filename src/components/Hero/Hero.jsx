@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { EASE, DURATION, STAGGER } from "../../lib/motion";
+import { EASE, DURATION, STAGGER, prefersReducedMotion } from "../../lib/motion";
 
 const Hero = () => {
   const sectionRef = useRef();
@@ -19,7 +19,7 @@ const Hero = () => {
   // reveal unveils it like a scene emerging on a rainy window.
   useGSAP(
     () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (prefersReducedMotion()) return;
       gsap.set([line1Ref.current, line2Ref.current], { opacity: 0, y: 52 });
       gsap.set([eyebrowRef.current, ledeRef.current, cueRef.current], {
         opacity: 0,
@@ -40,7 +40,7 @@ const Hero = () => {
   // entrance timeline below.
   useGSAP(
     () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (prefersReducedMotion()) return;
 
       gsap.to(contentRef.current, {
         y: -90,
@@ -64,24 +64,27 @@ const Hero = () => {
   // The window listener lives in a real useEffect — useGSAP discards its
   // callback's return value, so a listener registered there would leak.
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     let entranceTl;
+    // The whole entrance lands in ~1.3s, the name by ~1s: the reveal before it
+    // is the slow, atmospheric beat, so this one only has to finish the
+    // sentence. Absolute positions keep the overlaps readable.
     const playEntrance = () => {
       entranceTl = gsap
         .timeline({
-          delay: 0.2,
-          defaults: { ease: EASE, duration: DURATION.base },
+          delay: 0.1,
+          defaults: { ease: EASE, duration: DURATION.fast },
         })
-        .to(eyebrowRef.current, { opacity: 1, y: 0 })
+        .to(eyebrowRef.current, { opacity: 1, y: 0 }, 0)
         .to(
           [line1Ref.current, line2Ref.current],
-          { opacity: 1, y: 0, stagger: STAGGER * 2 },
-          "-=0.45"
+          { opacity: 1, y: 0, duration: DURATION.base, stagger: STAGGER },
+          0.1
         )
-        .to(decorLineRef.current, { scaleX: 1 }, "-=0.35")
-        .to(ledeRef.current, { opacity: 1, y: 0 }, "-=0.45")
-        .to(cueRef.current, { opacity: 1, y: 0 }, "-=0.4");
+        .to(decorLineRef.current, { scaleX: 1 }, 0.55)
+        .to(ledeRef.current, { opacity: 1, y: 0 }, 0.65)
+        .to(cueRef.current, { opacity: 1, y: 0 }, 0.8);
     };
 
     if (window.__preloaderDone) {

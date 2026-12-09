@@ -3,13 +3,43 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import WaterReveal from "./WaterReveal";
+import { prefersReducedMotion } from "../../lib/motion";
+
+/**
+ * The full rain reveal is a first-impression moment, so it plays once per
+ * browser session. Repeat visits (reloads, a second look at the link) get a
+ * short fade instead of sitting through it again.
+ */
+const REVEAL_KEY = "azc:revealed";
+
+const hasRevealed = () => {
+  try {
+    return window.sessionStorage.getItem(REVEAL_KEY) === "1";
+  } catch (error) {
+    // Storage blocked (private mode, sandboxed frame): play the full reveal.
+    console.warn("[Preloader] could not read reveal flag:", { error });
+    return false;
+  }
+};
+
+const markRevealed = () => {
+  try {
+    window.sessionStorage.setItem(REVEAL_KEY, "1");
+  } catch (error) {
+    console.warn("[Preloader] could not record reveal flag:", { error });
+  }
+};
 
 const Preloader = () => {
   const preloaderRef = useRef(null);
   const [isRevealing, setIsRevealing] = useState(true);
+  // Decided once on mount: reduced motion or a reveal already seen this
+  // session both get the quick fade.
+  const [quick] = useState(() => prefersReducedMotion() || hasRevealed());
   const lenisRef = useRef(null);
   const handoffTimer = useRef(null);
   const handoffCleanup = useRef(null);
+  const tickerRef = useRef(null);
 
   useLayoutEffect(() => {
     // This preloader instance has not completed yet — reset the handoff flag
@@ -47,18 +77,21 @@ const Preloader = () => {
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
 
-    // Initialize Lenis for smooth scrolling
-    lenisRef.current = new Lenis({
-      lerp: 0.1, // Default smooth scrolling
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
-    });
+    // Initialize Lenis for smooth scrolling — but not under reduced motion,
+    // where scroll smoothing is itself the motion the visitor opted out of.
+    // Everything that touches window.lenis already guards for its absence.
+    if (!prefersReducedMotion()) {
+      lenisRef.current = new Lenis({
+        lerp: 0.1, // Default smooth scrolling
+        wheelMultiplier: 1,
+        touchMultiplier: 2,
+      });
+      // Stop scrolling during preloader
+      lenisRef.current.stop();
+    }
 
     // Expose Lenis instance globally for other components to access
     window.lenis = lenisRef.current;
-
-    // Stop scrolling during preloader
-    lenisRef.current.stop();
 
     // Prevent scrolling during preloader
     document.body.style.overflow = "hidden";
@@ -70,9 +103,15 @@ const Preloader = () => {
       // instance destroyed on the next line.
       handoffCleanup.current?.();
       handoffCleanup.current = null;
+      if (tickerRef.current) {
+        gsap.ticker.remove(tickerRef.current);
+        tickerRef.current = null;
+      }
       if (lenisRef.current) {
         lenisRef.current.destroy();
+        lenisRef.current = null;
       }
+      window.lenis = null;
     };
   }, []);
 
@@ -114,6 +153,7 @@ const Preloader = () => {
 
   const finishHandoff = () => {
     setIsRevealing(false);
+    markRevealed();
 
     // Hide preloader
     if (preloaderRef.current) {
@@ -128,9 +168,12 @@ const Preloader = () => {
       lenisRef.current.start();
       lenisRef.current.on("scroll", ScrollTrigger.update);
 
-      gsap.ticker.add((time) => {
-        lenisRef.current.raf(time * 1000);
-      });
+      // Tracked so unmount can remove it: left registered, it would call
+      // into a destroyed (now null) Lenis on every frame.
+      tickerRef.current = (time) => {
+        lenisRef.current?.raf(time * 1000);
+      };
+      gsap.ticker.add(tickerRef.current);
 
       gsap.ticker.lagSmoothing(0);
     }
@@ -144,7 +187,11 @@ const Preloader = () => {
   return (
     <div ref={preloaderRef}>
       {isRevealing && (
-        <WaterReveal onComplete={handleRevealComplete} duration={2500} />
+        <WaterReveal
+          onComplete={handleRevealComplete}
+          duration={2500}
+          quick={quick}
+        />
       )}
     </div>
   );
